@@ -11,3 +11,7 @@ run = [
   "mix compile --warnings-as-errors",
   "mix test --warnings-as-errors",
 ]
+
+[tasks.compat]
+description = "Check that upstream Cloak and this checkout can read each other's data"
+run = "compat/run.sh"

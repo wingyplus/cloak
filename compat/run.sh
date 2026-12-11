@@ -6,7 +6,7 @@
 # to files with compat/compat.exs, then has each version read the files the
 # other one wrote.
 #
-# Usage: compat/run.sh [WORK_DIR]
+# Usage: mise run compat, or compat/run.sh [WORK_DIR]
 #
 # Environment:
 #   UPSTREAM_REPO  git URL to download (default: danielberkompas/cloak on GitHub)
