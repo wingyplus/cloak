@@ -1,6 +1,7 @@
 defmodule Cloak.Tags.EncoderTest do
   import Cloak.Tags.Encoder
   use ExUnit.Case, async: true
+  use ExUnitProperties
 
   doctest Cloak.Tags.Encoder
 
@@ -27,5 +28,39 @@ defmodule Cloak.Tags.EncoderTest do
         assert encode(tag) == expected
       end
     end
+  end
+
+  describe "properties" do
+    property "writes the length in short form or minimal long form, then the tag" do
+      check all(tag <- tag()) do
+        size = byte_size(tag)
+
+        case encode(tag) do
+          <<1, 0::1, length::7, value::binary>> ->
+            assert size < 128
+            assert length == size
+            assert value == tag
+
+          <<1, 1::1, length_bytes::7, rest::binary>> ->
+            {length_field, value} = :erlang.split_binary(rest, length_bytes)
+            assert size >= 128
+            assert :binary.first(length_field) != 0
+            assert :binary.decode_unsigned(length_field) == size
+            assert value == tag
+        end
+      end
+    end
+  end
+
+  # Short-form and long-form tags, plus the sizes on each side of a change in
+  # the number of length bytes, which random sizes would rarely hit.
+  @boundary_sizes [127, 128, 255, 256, 257, 65_535, 65_536, 65_537]
+
+  defp tag do
+    one_of([
+      binary(max_length: 127),
+      binary(min_length: 128, max_length: 600),
+      bind(member_of(@boundary_sizes), &binary(length: &1))
+    ])
   end
 end

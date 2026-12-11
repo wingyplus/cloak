@@ -1,6 +1,9 @@
 defmodule Cloak.Tags.DecoderTest do
   import Cloak.Tags.Decoder
   use ExUnit.Case, async: true
+  use ExUnitProperties
+
+  alias Cloak.Tags.Encoder
 
   doctest Cloak.Tags.Decoder
 
@@ -42,5 +45,84 @@ defmodule Cloak.Tags.DecoderTest do
         assert decode(Cloak.Tags.Encoder.encode(tag) <> "rest") == %{tag: tag, remainder: "rest"}
       end
     end
+  end
+
+  describe "properties" do
+    property "decodes what the encoder encodes, followed by any remainder" do
+      check all(tag <- tag(), remainder <- binary()) do
+        assert decode(Encoder.encode(tag) <> remainder) == %{tag: tag, remainder: remainder}
+      end
+    end
+
+    property "returns :error for every proper prefix of an encoded tag" do
+      check all(
+              tag <- tag(),
+              encoded = Encoder.encode(tag),
+              cut <- integer(0..(byte_size(encoded) - 1))
+            ) do
+        assert decode(binary_part(encoded, 0, cut)) == :error
+      end
+    end
+
+    property "ignores the type byte and accepts non-minimal long-form lengths" do
+      check all(
+              type <- byte(),
+              tag <- tag(),
+              remainder <- binary(),
+              leading_zeros <- integer(0..3)
+            ) do
+        length_field =
+          :binary.copy(<<0>>, leading_zeros) <> :binary.encode_unsigned(byte_size(tag))
+
+        message = <<type, 128 + byte_size(length_field)>> <> length_field <> tag <> remainder
+
+        assert decode(message) == %{tag: tag, remainder: remainder}
+      end
+    end
+
+    property "never raises, and a decoded message is header <> tag <> remainder" do
+      check all(type <- byte(), length <- byte(), rest <- binary(max_length: 300)) do
+        message = <<type, length>> <> rest
+
+        case decode(message) do
+          :error ->
+            :ok
+
+          %{tag: tag, remainder: remainder} ->
+            header_size = byte_size(message) - byte_size(tag) - byte_size(remainder)
+
+            assert binary_part(message, header_size, byte_size(message) - header_size) ==
+                     tag <> remainder
+
+            if length < 128 do
+              assert header_size == 2
+              assert length == byte_size(tag)
+            else
+              assert header_size == 2 + length - 128
+              length_field = binary_part(message, 2, length - 128)
+              assert :binary.decode_unsigned(length_field) == byte_size(tag)
+            end
+        end
+      end
+    end
+
+    property "returns :error or a result for arbitrary input" do
+      check all(message <- binary()) do
+        result = decode(message)
+        assert result == :error or match?(%{tag: _, remainder: _}, result)
+      end
+    end
+  end
+
+  # Short-form and long-form tags, plus the sizes on each side of a change in
+  # the number of length bytes, which random sizes would rarely hit.
+  @boundary_sizes [127, 128, 255, 256, 257, 65_535, 65_536, 65_537]
+
+  defp tag do
+    one_of([
+      binary(max_length: 127),
+      binary(min_length: 128, max_length: 600),
+      bind(member_of(@boundary_sizes), &binary(length: &1))
+    ])
   end
 end
