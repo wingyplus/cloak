@@ -8,14 +8,14 @@ way around, so you can switch without re-encrypting AES.GCM data.
 The fork removes ciphers and settings, and changes how decryption failures
 are reported. Read through the changes below before you switch.
 
-| Change | What you need to do |
-| --- | --- |
-| Requires Elixir 1.20 or later | Upgrade Elixir first |
-| `Cloak.Ciphers.AES.CTR` removed | Re-encrypt AES.CTR data with AES.GCM **before** switching |
+| Change                                                                            | What you need to do                                               |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Requires Elixir 1.20 or later                                                     | Upgrade Elixir first                                              |
+| `Cloak.Ciphers.AES.CTR` removed                                                   | Re-encrypt AES.CTR data with AES.GCM **before** switching         |
 | `Cloak.Ciphers.Deprecated.AES.GCM` and `Cloak.Ciphers.Deprecated.AES.CTR` removed | Re-encrypt data from Cloak 0.6.x and earlier **before** switching |
-| `:json_library` setting and `json_library/0` removed | Remove the setting from your vault configuration |
-| AES.GCM reports tampered ciphertext as an error | Check how you handle decryption errors |
-| `cloak_ecto` is not supported yet | Stay on upstream Cloak if you use `cloak_ecto` |
+| `:json_library` setting and `json_library/0` removed                              | Remove the setting from your vault configuration                  |
+| AES.GCM reports tampered ciphertext as an error                                   | Check how you handle decryption errors                            |
+| `cloak_ecto` is not supported yet                                                 | Stay on upstream Cloak if you use `cloak_ecto`                    |
 
 ## 1. Upgrade Elixir
 
@@ -73,11 +73,11 @@ In upstream Cloak, when `Cloak.Ciphers.AES.GCM` decrypts a value that was
 tampered with, or was encrypted with a different key under the same tag, the
 failure is reported as success. The fork reports it as an error:
 
-| Call | Upstream | Fork |
-| --- | --- | --- |
-| `Cloak.Ciphers.AES.GCM.decrypt/2` | `{:ok, :error}` | `:error` |
-| `MyApp.Vault.decrypt/1` | `{:ok, :error}` | `:error` |
-| `MyApp.Vault.decrypt!/1` | returns the atom `:error` as the plaintext | raises `Cloak.DecryptionError` |
+| Call                              | Upstream                                   | Fork                           |
+| --------------------------------- | ------------------------------------------ | ------------------------------ |
+| `Cloak.Ciphers.AES.GCM.decrypt/2` | `{:ok, :error}`                            | `:error`                       |
+| `MyApp.Vault.decrypt/1`           | `{:ok, :error}`                            | `:error`                       |
+| `MyApp.Vault.decrypt!/1`          | returns the atom `:error` as the plaintext | raises `Cloak.DecryptionError` |
 
 Code that matches `{:ok, plaintext}` keeps working for valid data. Make sure
 that code calling `decrypt/1` also handles a bare `:error`, and that code
