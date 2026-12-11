@@ -37,10 +37,7 @@ defmodule Cloak.Mixfile do
         "README.md": [title: "Overview"],
         "guides/how_to/install.md": [title: "Install Cloak"],
         "guides/how_to/generate_keys.md": [title: "Generate Encryption Keys"],
-        "guides/upgrading/0.9.x_to_1.0.x.md": [title: "0.9.x to 1.0.x"],
-        "guides/upgrading/0.8.x_to_0.9.x.md": [title: "0.8.x to 0.9.x"],
-        "guides/upgrading/0.7.x_to_0.8.x.md": [title: "0.7.x to 0.8.x"],
-        "guides/upgrading/0.6.x_to_0.7.x.md": [title: "0.6.x to 0.7.x"],
+        "guides/how_to/migrate_from_upstream.md": [title: "Migrate From Upstream Cloak"],
         "guides/cheatsheets/cheatsheet.cheatmd": [title: "Cheatsheet"]
       ],
       main: "readme",
@@ -50,8 +47,7 @@ defmodule Cloak.Mixfile do
       extra_section: "GUIDES",
       groups_for_extras: [
         Cheatsheets: ~r/cheatsheets/,
-        "How To": ~r/how_to/,
-        Upgrading: ~r/upgrading/
+        "How To": ~r/how_to/
       ],
       groups_for_modules: [
         Behaviours: [
