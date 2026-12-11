@@ -25,7 +25,7 @@ SCRIPT="$ROOT/compat/compat.exs"
 REPO=${UPSTREAM_REPO:-https://github.com/danielberkompas/cloak.git}
 REF=${UPSTREAM_REF:-master}
 MIX=${MIX:-mix}
-WORK=${1:-$(mktemp -d -t cloak-compat)}
+WORK=${1:-$(mktemp -d "${TMPDIR:-/tmp}/cloak-compat.XXXXXX")}
 UPSTREAM="$WORK/upstream"
 DATA="$WORK/data"
 
