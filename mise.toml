@@ -21,3 +21,7 @@ run = [
 description = "Check that upstream Cloak and this checkout can read each other's data"
 depends = ["setup"]
 run = "compat/run.sh"
+
+[tasks.test-all]
+description = "Run the tests, then the upstream compatibility check"
+run = [{ task = "test" }, { task = "compat" }]
