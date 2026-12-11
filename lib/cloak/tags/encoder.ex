@@ -31,33 +31,18 @@ defmodule Cloak.Tags.Encoder do
   # internally by Cloak
   @moduledoc false
 
-  @reserved <<1>>
-  @byte_length 256
+  @reserved 1
   @half_byte 128
 
-  def encode(value) when byte_size(value) >= @half_byte do
-    value |> byte_size() |> to_bitstring() |> encode(value)
+  def encode(value) when byte_size(value) < @half_byte do
+    <<@reserved, byte_size(value), value::binary>>
   end
 
   def encode(value) do
-    @reserved <> <<byte_size(value)>> <> value
+    value |> byte_size() |> :binary.encode_unsigned() |> encode(value)
   end
 
-  def encode(bitstring, value) do
-    @reserved <> <<@half_byte + byte_size(bitstring)>> <> bitstring <> value
-  end
-
-  defp to_bitstring(decimal) do
-    decimal
-    |> convert()
-    |> Enum.map(fn num -> <<num>> end)
-    |> Enum.join()
-  end
-
-  defp convert(decimal), do: convert(decimal, [])
-  defp convert(0, list), do: list
-
-  defp convert(decimal, list) do
-    convert(div(decimal, @byte_length), [rem(decimal, @byte_length) | list])
+  def encode(length_bytes, value) do
+    <<@reserved, @half_byte + byte_size(length_bytes), length_bytes::binary, value::binary>>
   end
 end

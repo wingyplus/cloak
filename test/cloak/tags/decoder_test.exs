@@ -20,5 +20,21 @@ defmodule Cloak.Tags.DecoderTest do
                remainder: <<20, 30, 12>>
              }
     end
+
+    test "it returns :error for malformed messages" do
+      assert decode(<<>>) == :error
+      assert decode(<<1>>) == :error
+      assert decode(<<1, 4, 25, 13>>) == :error
+      assert decode(<<1, 130, 19>>) == :error
+      assert decode(<<1, 130, 19, 70, 1, 2, 3>>) == :error
+    end
+
+    test "it decodes what Cloak.Tags.Encoder encodes" do
+      for size <- [0, 1, 127, 128, 255, 256, 65_535, 65_536] do
+        tag = :binary.copy(<<7>>, size)
+
+        assert decode(Cloak.Tags.Encoder.encode(tag) <> "rest") == %{tag: tag, remainder: "rest"}
+      end
+    end
   end
 end
