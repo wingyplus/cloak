@@ -2,8 +2,13 @@
 elixir = "1.20.5"
 erlang = "29.2"
 
+[tasks.setup]
+description = "Install Hex if it is missing"
+run = "mix local.hex --force --if-missing"
+
 [tasks.test]
 description = "Check formatting, then compile and run the tests with warnings as errors"
+depends = ["setup"]
 env = { MIX_ENV = "test" }
 run = [
   "mix format --check-formatted",
@@ -14,4 +19,5 @@ run = [
 
 [tasks.compat]
 description = "Check that upstream Cloak and this checkout can read each other's data"
+depends = ["setup"]
 run = "compat/run.sh"
