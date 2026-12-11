@@ -6,7 +6,7 @@
 # to files with compat/compat.exs, then has each version read the files the
 # other one wrote.
 #
-# Usage: compat/run.sh [WORK_DIR]
+# Usage: mise run compat, or compat/run.sh [WORK_DIR]
 #
 # Environment:
 #   UPSTREAM_REPO  git URL to download (default: danielberkompas/cloak on GitHub)
@@ -25,7 +25,7 @@ SCRIPT="$ROOT/compat/compat.exs"
 REPO=${UPSTREAM_REPO:-https://github.com/danielberkompas/cloak.git}
 REF=${UPSTREAM_REF:-master}
 MIX=${MIX:-mix}
-WORK=${1:-$(mktemp -d -t cloak-compat)}
+WORK=${1:-$(mktemp -d "${TMPDIR:-/tmp}/cloak-compat.XXXXXX")}
 UPSTREAM="$WORK/upstream"
 DATA="$WORK/data"
 
@@ -37,7 +37,9 @@ rm -rf "$UPSTREAM" "$DATA"
 git clone --quiet --depth 1 --branch "$REF" "$REPO" "$UPSTREAM"
 # Run upstream on the same Elixir/Erlang as this checkout, so only the
 # Cloak code differs.
-cp "$ROOT/.tool-versions" "$UPSTREAM/.tool-versions"
+awk '/^\[/ { tools = ($0 == "[tools]") }
+     tools && /=/ { gsub(/[" ]/, ""); split($0, kv, "="); print kv[1], kv[2] }' \
+  "$ROOT/mise.toml" >"$UPSTREAM/.tool-versions"
 git -C "$UPSTREAM" update-index --assume-unchanged .tool-versions
 
 compile() {
