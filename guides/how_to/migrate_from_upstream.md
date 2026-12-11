@@ -86,9 +86,3 @@ calling `decrypt!/1` can handle `Cloak.DecryptionError`.
 Input shorter than two bytes is also treated as invalid ciphertext instead of
 raising `MatchError`: `can_decrypt?/2` returns `false`, and `decrypt/2`
 returns `:error`.
-
-## `cloak_ecto`
-
-`cloak_ecto` does not support the fork yet. It requires Cloak `~> 1.1.1` and
-uses the `json_library/0` function that the fork removes. If your project uses
-`cloak_ecto`, stay on upstream Cloak for now.
