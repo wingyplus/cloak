@@ -27,8 +27,7 @@ defmodule Cloak.Mixfile do
     [
       {:jason, "~> 1.0", optional: true},
       {:stream_data, "~> 1.4", only: :test},
-      {:ex_doc, ">= 0.0.0", only: [:dev, :docs]},
-      {:inch_ex, "~> 2.0", only: :docs}
+      {:ex_doc, ">= 0.0.0", only: [:dev, :docs]}
     ]
   end
 
