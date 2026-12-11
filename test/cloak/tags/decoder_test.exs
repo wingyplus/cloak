@@ -21,9 +21,15 @@ defmodule Cloak.Tags.DecoderTest do
              }
     end
 
-    test "it returns :error for malformed messages" do
+    test "it returns :error for messages shorter than the type and length bytes" do
       assert decode(<<>>) == :error
-      assert decode(<<1>>) == :error
+
+      for byte <- 0..255 do
+        assert decode(<<byte>>) == :error
+      end
+    end
+
+    test "it returns :error for malformed messages" do
       assert decode(<<1, 4, 25, 13>>) == :error
       assert decode(<<1, 130, 19>>) == :error
       assert decode(<<1, 130, 19, 70, 1, 2, 3>>) == :error

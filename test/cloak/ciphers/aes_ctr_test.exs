@@ -62,6 +62,11 @@ defmodule Cloak.Ciphers.AES.CTRTest do
       assert :error == Cipher.decrypt(<<0, 1>>, @opts)
     end
 
+    test "returns error for ciphertexts shorter than the tag header" do
+      assert :error == Cipher.decrypt(<<>>, @opts)
+      assert :error == Cipher.decrypt(<<1>>, @opts)
+    end
+
     test "raises error if :key not passed", %{ciphertext: ciphertext} do
       assert_raise KeyError, fn ->
         Cipher.decrypt(ciphertext, tag: @opts[:tag])
@@ -92,6 +97,11 @@ defmodule Cloak.Ciphers.AES.CTRTest do
 
     test "returns false if tag matches but format does not" do
       refute Cipher.can_decrypt?(<<1, 10, "AES.CTR.V1", 0, 0>>, @opts)
+    end
+
+    test "returns false for ciphertexts shorter than the tag header" do
+      refute Cipher.can_decrypt?(<<>>, @opts)
+      refute Cipher.can_decrypt?(<<1>>, @opts)
     end
   end
 
