@@ -106,6 +106,19 @@ defmodule Cloak.Tags.DecoderTest do
       end
     end
 
+    property "re-encoding a decoded message reproduces canonical input exactly" do
+      check all(message <- decodable_message()) do
+        %{tag: tag, remainder: remainder} = result = decode(message)
+        reencoded = Encoder.encode(tag) <> remainder
+
+        assert decode(reencoded) == result
+
+        if canonical?(message, tag) do
+          assert reencoded == message
+        end
+      end
+    end
+
     property "returns :error or a result for arbitrary input" do
       check all(message <- binary()) do
         result = decode(message)
@@ -125,4 +138,37 @@ defmodule Cloak.Tags.DecoderTest do
       bind(member_of(@boundary_sizes), &binary(length: &1))
     ])
   end
+
+  # Messages that decode, built without Cloak.Tags.Encoder: any type byte,
+  # and lengths in short form, minimal long form or long form padded with
+  # leading zero bytes.
+  defp decodable_message do
+    gen all(
+          type <- one_of([constant(1), byte()]),
+          tag <- tag(),
+          remainder <- binary(),
+          padded? <- boolean(),
+          leading_zeros <- integer(1..3)
+        ) do
+      size = byte_size(tag)
+
+      if size < 128 and not padded? do
+        <<type, size>> <> tag <> remainder
+      else
+        zeros = if padded?, do: :binary.copy(<<0>>, leading_zeros), else: <<>>
+        length_field = zeros <> :binary.encode_unsigned(size)
+        <<type, 128 + byte_size(length_field)>> <> length_field <> tag <> remainder
+      end
+    end
+  end
+
+  # What Cloak.Tags.Encoder writes: type byte 1 and the shortest length field.
+  defp canonical?(<<1, length, _rest::binary>>, _tag) when length < 128, do: true
+
+  defp canonical?(<<1, length, rest::binary>>, tag) do
+    {length_field, _} = :erlang.split_binary(rest, length - 128)
+    byte_size(tag) >= 128 and :binary.first(length_field) != 0
+  end
+
+  defp canonical?(_message, _tag), do: false
 end

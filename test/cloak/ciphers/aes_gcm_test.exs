@@ -1,5 +1,8 @@
 defmodule Cloak.Ciphers.AES.GCMTest do
   use ExUnit.Case
+  use ExUnitProperties
+
+  alias Cloak.Tags.{Decoder, Encoder}
 
   alias Cloak.Ciphers.AES.GCM, as: Cipher
 
@@ -130,5 +133,21 @@ defmodule Cloak.Ciphers.AES.GCMTest do
     size = byte_size(binary) - 1
     <<last>> = binary_part(binary, size, 1)
     binary_part(binary, 0, size) <> <<:erlang.bxor(last, 1)>>
+  end
+
+  describe "tag encoding" do
+    property "re-encoding the decoded tag reproduces the ciphertext" do
+      check all(
+              plaintext <- binary(),
+              tag <- one_of([binary(max_length: 127), binary(min_length: 128, max_length: 300)])
+            ) do
+        opts = Keyword.put(@opts, :tag, tag)
+        {:ok, ciphertext} = Cipher.encrypt(plaintext, opts)
+
+        assert %{tag: ^tag, remainder: remainder} = Decoder.decode(ciphertext)
+        assert Encoder.encode(tag) <> remainder == ciphertext
+        assert Cipher.decrypt(ciphertext, opts) == {:ok, plaintext}
+      end
+    end
   end
 end
