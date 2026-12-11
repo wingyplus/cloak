@@ -92,20 +92,3 @@ returns `:error`.
 `cloak_ecto` does not support the fork yet. It requires Cloak `~> 1.1.1` and
 uses the `json_library/0` function that the fork removes. If your project uses
 `cloak_ecto`, stay on upstream Cloak for now.
-
-## Other changes
-
-These need no action:
-
-- Decoding a ciphertext no longer copies it. Upstream Cloak builds a list of
-  every byte of the ciphertext to read its tag, which uses about 16 bytes of
-  memory per byte of ciphertext: about 4 GB for a 256 MiB value.
-- Encoding tags of 128 bytes or more is faster. The encoded bytes are the
-  same.
-
-## Checking compatibility
-
-`compat/run.sh` in this repository downloads upstream Cloak and checks that
-both versions can read the tags and ciphertexts the other writes:
-
-    compat/run.sh
