@@ -59,8 +59,10 @@ defmodule Cloak.Ciphers.AES.GCM do
       key = Keyword.fetch!(opts, :key)
       iv_length = Keyword.get(opts, :iv_length, @default_iv_length)
 
-      %{remainder: <<iv::binary-size(iv_length), ciphertag::binary-16, ciphertext::binary>>} =
-        Decoder.decode(ciphertext)
+      %{remainder: remainder} = Decoder.decode(ciphertext)
+
+      {iv, <<ciphertag::binary-16, ciphertext::binary>>} =
+        :erlang.split_binary(remainder, iv_length)
 
       plaintext = Crypto.decrypt_one_time_aead(@cipher, key, iv, @aad, ciphertext, ciphertag)
       {:ok, plaintext}
@@ -79,11 +81,8 @@ defmodule Cloak.Ciphers.AES.GCM do
     iv_length = Keyword.get(opts, :iv_length, @default_iv_length)
 
     case Decoder.decode(ciphertext) do
-      %{
-        tag: ^tag,
-        remainder: <<_iv::binary-size(iv_length), _ciphertag::binary-16, _ciphertext::binary>>
-      } ->
-        true
+      %{tag: ^tag, remainder: remainder} ->
+        byte_size(remainder) >= iv_length + 16
 
       _other ->
         false
