@@ -15,7 +15,6 @@ are reported. Read through the changes below before you switch.
 | `Cloak.Ciphers.Deprecated.AES.GCM` and `Cloak.Ciphers.Deprecated.AES.CTR` removed | Re-encrypt data from Cloak 0.6.x and earlier **before** switching |
 | `:json_library` setting and `json_library/0` removed                              | Remove the setting from your vault configuration                  |
 | AES.GCM reports tampered ciphertext as an error                                   | Check how you handle decryption errors                            |
-| `cloak_ecto` is not supported yet                                                 | Stay on upstream Cloak if you use `cloak_ecto`                    |
 
 ## 1. Upgrade Elixir
 
