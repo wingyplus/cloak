@@ -8,7 +8,7 @@ defmodule Cloak.Mixfile do
     [
       app: :cloak,
       version: @version,
-      elixir: "~> 1.0",
+      elixir: "~> 1.20",
       build_embedded: Mix.env() == :prod,
       start_permanent: Mix.env() == :prod,
       test_coverage: [tool: ExCoveralls],
@@ -40,8 +40,7 @@ defmodule Cloak.Mixfile do
       {:jason, "~> 1.0", optional: true},
       {:excoveralls, "~> 0.14", only: :test},
       {:castore, "~> 1.0", only: :test},
-      # 1.4 requires Elixir 1.14; CI still tests Elixir 1.12.
-      {:stream_data, "~> 1.3.0", only: :test},
+      {:stream_data, "~> 1.4", only: :test},
       {:ex_doc, ">= 0.0.0", only: [:dev, :docs]},
       {:inch_ex, "~> 2.0", only: :docs}
     ]
