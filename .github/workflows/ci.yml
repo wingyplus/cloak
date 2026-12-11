@@ -11,6 +11,8 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-24.04
+    env:
+      MIX_ENV: test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,4 +34,9 @@ jobs:
 
       - run: mix deps.get
 
-      - run: bin/test
+      - run: mix format --check-formatted
+
+      # --force so that a cached _build cannot hide compiler warnings.
+      - run: mix compile --force --warnings-as-errors
+
+      - run: mix test --cover
