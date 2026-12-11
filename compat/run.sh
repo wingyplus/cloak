@@ -37,7 +37,9 @@ rm -rf "$UPSTREAM" "$DATA"
 git clone --quiet --depth 1 --branch "$REF" "$REPO" "$UPSTREAM"
 # Run upstream on the same Elixir/Erlang as this checkout, so only the
 # Cloak code differs.
-cp "$ROOT/.tool-versions" "$UPSTREAM/.tool-versions"
+awk '/^\[/ { tools = ($0 == "[tools]") }
+     tools && /=/ { gsub(/[" ]/, ""); split($0, kv, "="); print kv[1], kv[2] }' \
+  "$ROOT/mise.toml" >"$UPSTREAM/.tool-versions"
 git -C "$UPSTREAM" update-index --assume-unchanged .tool-versions
 
 compile() {

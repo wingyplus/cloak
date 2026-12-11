@@ -11,14 +11,12 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-24.04
-    env:
-      MIX_ENV: test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      # Installs Elixir and Erlang from .tool-versions and caches them.
+      # Installs Elixir and Erlang from mise.toml and caches them.
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -26,17 +24,12 @@ jobs:
           path: |
             deps
             _build
-          key: mix-${{ runner.os }}-${{ hashFiles('.tool-versions') }}-${{ hashFiles('mix.lock') }}
+          key: mix-${{ runner.os }}-${{ hashFiles('mise.toml') }}-${{ hashFiles('mix.lock') }}
           restore-keys: |
-            mix-${{ runner.os }}-${{ hashFiles('.tool-versions') }}-
+            mix-${{ runner.os }}-${{ hashFiles('mise.toml') }}-
 
       - run: mix local.hex --force
 
       - run: mix deps.get
 
-      - run: mix format --check-formatted
-
-      # --force so that a cached _build cannot hide compiler warnings.
-      - run: mix compile --force --warnings-as-errors
-
-      - run: mix test --cover
+      - run: mise run test
