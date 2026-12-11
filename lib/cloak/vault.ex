@@ -46,7 +46,6 @@ defmodule Cloak.Vault do
     codumentation for what each cipher requires.
 
       - `Cloak.Ciphers.AES.GCM`
-      - `Cloak.Ciphers.AES.CTR`
 
   ### Runtime Configuration
 

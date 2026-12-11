@@ -53,7 +53,9 @@ defmodule Cloak.Compat do
       end
 
     ciphers =
-      for {name, cipher, opts} <- @ciphers, size <- plaintext_sizes() do
+      for {name, cipher, opts} <- @ciphers,
+          Code.ensure_loaded?(cipher),
+          size <- plaintext_sizes() do
         plaintext = :crypto.strong_rand_bytes(size)
         {:ok, ciphertext} = cipher.encrypt(plaintext, opts)
         id = "#{name}_#{size}"
@@ -121,7 +123,7 @@ defmodule Cloak.Compat do
         encoded = File.read!(Path.join(dir, c.id <> ".bin"))
         Encoder.encode(tag) <> c.remainder == encoded
       end),
-      check("decrypt", manifest.ciphers, fn c ->
+      check("decrypt", available_ciphers(manifest.ciphers), fn c ->
         {_, cipher, opts} = List.keyfind(@ciphers, c.cipher, 0)
         ciphertext = File.read!(Path.join(dir, c.id <> ".bin"))
 
@@ -141,6 +143,25 @@ defmodule Cloak.Compat do
       IO.puts("INCOMPATIBLE")
       System.halt(1)
     end
+  end
+
+  # Ciphers removed from Cloak (AES.CTR, see CVE-2026-95105) cannot decrypt
+  # data written by versions that still have them. Report those cases
+  # instead of counting them as failures.
+  defp available_ciphers(cases) do
+    {available, missing} =
+      Enum.split_with(cases, fn c ->
+        {_, cipher, _} = List.keyfind(@ciphers, c.cipher, 0)
+        Code.ensure_loaded?(cipher)
+      end)
+
+    missing
+    |> Enum.group_by(fn c -> elem(List.keyfind(@ciphers, c.cipher, 0), 1) end)
+    |> Enum.each(fn {cipher, cases} ->
+      IO.puts("SKIP decrypt: #{length(cases)} cases, #{inspect(cipher)} is not in this version")
+    end)
+
+    available
   end
 
   defp check(name, cases, fun) do

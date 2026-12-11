@@ -15,16 +15,6 @@ defmodule Cloak.Crypto.Interface do
   @callback strong_rand_bytes(non_neg_integer()) :: binary()
 
   @doc """
-  Alias for `:crypto.crypto_one_time/5` with `opts[:encrypt]` set to `true`.
-  """
-  @callback encrypt_one_time(cipher, key, iv, plaintext) :: binary()
-
-  @doc """
-  Alias for `:crypto.crypto_one_time/5` with `opts[:encrypt]` set to `false`.
-  """
-  @callback decrypt_one_time(cipher, key, iv, ciphertext) :: binary()
-
-  @doc """
   Alias for `:crypto.crypto_one_time_aead/7` with `encFlag` set to `true`.
   """
   @callback encrypt_one_time_aead(cipher, key, iv, aad, plaintext) :: {binary(), binary()}
