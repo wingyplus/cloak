@@ -38,6 +38,20 @@ defmodule Cloak.Tags.Encoder do
     <<@reserved, byte_size(value), value::binary>>
   end
 
+  # Lengths that fit in 1, 2 or 3 bytes are written directly as fixed-width
+  # integers, which avoids building an intermediate binary for them.
+  def encode(value) when byte_size(value) < 0x100 do
+    <<@reserved, @half_byte + 1, byte_size(value), value::binary>>
+  end
+
+  def encode(value) when byte_size(value) < 0x10000 do
+    <<@reserved, @half_byte + 2, byte_size(value)::16, value::binary>>
+  end
+
+  def encode(value) when byte_size(value) < 0x1000000 do
+    <<@reserved, @half_byte + 3, byte_size(value)::24, value::binary>>
+  end
+
   def encode(value) do
     value |> byte_size() |> :binary.encode_unsigned() |> encode(value)
   end

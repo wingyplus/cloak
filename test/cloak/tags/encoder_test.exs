@@ -13,5 +13,19 @@ defmodule Cloak.Tags.EncoderTest do
       tag = 1..4934 |> Enum.to_list() |> Enum.map(fn num -> <<num>> end) |> Enum.join()
       assert encode(tag) == <<1, 130, 19, 70>> <> tag
     end
+
+    test "uses the minimal number of length bytes at every boundary" do
+      for size <- [127, 128, 255, 256, 65_535, 65_536, 16_777_215, 16_777_216] do
+        tag = :binary.copy(<<7>>, size)
+        length_bytes = :binary.encode_unsigned(size)
+
+        expected =
+          if size < 128,
+            do: <<1, size>> <> tag,
+            else: <<1, 128 + byte_size(length_bytes)>> <> length_bytes <> tag
+
+        assert encode(tag) == expected
+      end
+    end
   end
 end
