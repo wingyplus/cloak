@@ -25,9 +25,10 @@ defmodule Cloak.Ciphers.AES.GCMTest do
     test "returns ciphertext in the format key_tag <> iv <> ciphertag <> ciphertext" do
       iv_length = @opts[:iv_length]
 
-      assert {:ok,
-              <<_type::binary-1, _length::binary-1, "AES.GCM.V1", iv::binary-size(iv_length),
-                ciphertag::binary-16, ciphertext::binary>>} = Cipher.encrypt("plaintext", @opts)
+      assert {:ok, <<_type::binary-1, _length::binary-1, "AES.GCM.V1", rest::binary>>} =
+               Cipher.encrypt("plaintext", @opts)
+
+      {iv, <<ciphertag::binary-16, ciphertext::binary>>} = :erlang.split_binary(rest, iv_length)
 
       assert byte_size(iv) == iv_length
       assert byte_size(ciphertag) == 16
