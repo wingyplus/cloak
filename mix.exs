@@ -11,7 +11,6 @@ defmodule Cloak.Mixfile do
       elixir: "~> 1.20",
       build_embedded: Mix.env() == :prod,
       start_permanent: Mix.env() == :prod,
-      test_coverage: [ignore_modules: [Cloak, Cloak.Cipher]],
       package: package(),
       deps: deps(),
       docs: docs(),
