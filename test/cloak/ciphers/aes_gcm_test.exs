@@ -64,6 +64,16 @@ defmodule Cloak.Ciphers.AES.GCMTest do
                Cipher.decrypt(ciphertext, tag: "OtherTag", key: :crypto.strong_rand_bytes(32))
     end
 
+    test "returns error when authentication fails", %{ciphertext: ciphertext} do
+      wrong_key = Keyword.put(@opts, :key, :crypto.strong_rand_bytes(32))
+      assert Cipher.can_decrypt?(ciphertext, wrong_key)
+      assert :error == Cipher.decrypt(ciphertext, wrong_key)
+
+      tampered = flip_last_byte(ciphertext)
+      assert Cipher.can_decrypt?(tampered, @opts)
+      assert :error == Cipher.decrypt(tampered, @opts)
+    end
+
     test "returns error if given invalid ciphertext" do
       assert :error == Cipher.decrypt(<<0, 1>>, @opts)
     end
@@ -114,5 +124,11 @@ defmodule Cloak.Ciphers.AES.GCMTest do
   defp create_ciphertext(_) do
     {:ok, ciphertext} = Cipher.encrypt("plaintext", @opts)
     [ciphertext: ciphertext]
+  end
+
+  defp flip_last_byte(binary) do
+    size = byte_size(binary) - 1
+    <<last>> = binary_part(binary, size, 1)
+    binary_part(binary, 0, size) <> <<:erlang.bxor(last, 1)>>
   end
 end

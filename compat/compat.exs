@@ -126,7 +126,8 @@ defmodule Cloak.Compat do
         ciphertext = File.read!(Path.join(dir, c.id <> ".bin"))
 
         case cipher.can_decrypt?(ciphertext, opts) and cipher.decrypt(ciphertext, opts) do
-          # AES.GCM returns {:ok, :error} when authentication fails.
+          # AES.GCM in Cloak 1.1.4 and earlier returns {:ok, :error} when
+          # authentication fails.
           {:ok, plaintext} when is_binary(plaintext) -> hash(plaintext) == c.plaintext_hash
           _ -> false
         end

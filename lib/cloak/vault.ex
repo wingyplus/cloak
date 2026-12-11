@@ -365,6 +365,9 @@ defmodule Cloak.Vault do
 
       {:error, error} ->
         raise error
+
+      :error ->
+        raise Cloak.DecryptionError, vault: config[:vault]
     end
   end
 

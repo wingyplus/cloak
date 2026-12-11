@@ -168,6 +168,11 @@ defmodule Cloak.VaultTest do
     test "returns error if vault not started" do
       assert {:error, %Cloak.VaultNotStarted{}} = RuntimeVault.decrypt(<<123, 123>>)
     end
+
+    test "returns error if ciphertext fails authentication" do
+      tampered = flip_last_byte(TestVault.encrypt!("plaintext"))
+      assert :error = TestVault.decrypt(tampered)
+    end
   end
 
   describe ".decrypt!" do
@@ -190,6 +195,14 @@ defmodule Cloak.VaultTest do
         RuntimeVault.decrypt!(<<123, 123>>)
       end
     end
+
+    test "raises error if ciphertext fails authentication" do
+      tampered = flip_last_byte(TestVault.encrypt!("plaintext"))
+
+      assert_raise Cloak.DecryptionError, fn ->
+        TestVault.decrypt!(tampered)
+      end
+    end
   end
 
   describe ".json_library/1" do
@@ -200,5 +213,11 @@ defmodule Cloak.VaultTest do
     test "returns error if vault has not been started" do
       assert {:error, %Cloak.VaultNotStarted{}} = RuntimeVault.json_library()
     end
+  end
+
+  defp flip_last_byte(binary) do
+    size = byte_size(binary) - 1
+    <<last>> = binary_part(binary, size, 1)
+    binary_part(binary, 0, size) <> <<:erlang.bxor(last, 1)>>
   end
 end

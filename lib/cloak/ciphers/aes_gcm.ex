@@ -64,8 +64,10 @@ defmodule Cloak.Ciphers.AES.GCM do
       {iv, <<ciphertag::binary-16, ciphertext::binary>>} =
         :erlang.split_binary(remainder, iv_length)
 
-      plaintext = Crypto.decrypt_one_time_aead(@cipher, key, iv, @aad, ciphertext, ciphertag)
-      {:ok, plaintext}
+      case Crypto.decrypt_one_time_aead(@cipher, key, iv, @aad, ciphertext, ciphertag) do
+        plaintext when is_binary(plaintext) -> {:ok, plaintext}
+        :error -> :error
+      end
     else
       :error
     end

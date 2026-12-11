@@ -38,8 +38,9 @@ defmodule Cloak.Ciphers.Deprecated.AES.GCM do
   def decrypt(ciphertext, opts) do
     key = Keyword.fetch!(opts, :key)
 
-    with <<iv::binary-16, ciphertag::binary-16, ciphertext::binary>> <- decode(ciphertext, opts) do
-      plaintext = Crypto.decrypt_one_time_aead(@cipher, key, iv, @aad, ciphertext, ciphertag)
+    with <<iv::binary-16, ciphertag::binary-16, ciphertext::binary>> <- decode(ciphertext, opts),
+         plaintext when is_binary(plaintext) <-
+           Crypto.decrypt_one_time_aead(@cipher, key, iv, @aad, ciphertext, ciphertag) do
       {:ok, plaintext}
     else
       _other ->
