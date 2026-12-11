@@ -11,9 +11,8 @@ defmodule Cloak.Mixfile do
       elixir: "~> 1.20",
       build_embedded: Mix.env() == :prod,
       start_permanent: Mix.env() == :prod,
-      test_coverage: [tool: ExCoveralls],
+      test_coverage: [ignore_modules: [Cloak, Cloak.Cipher]],
       package: package(),
-      cli: cli(),
       deps: deps(),
       docs: docs(),
       elixirc_paths: elixirc_paths(Mix.env())
@@ -24,22 +23,9 @@ defmodule Cloak.Mixfile do
     [extra_applications: [:logger, :crypto]]
   end
 
-  def cli do
-    [
-      preferred_envs: [
-        coveralls: :test,
-        "coveralls.detail": :test,
-        "coveralls.post": :test,
-        "coveralls.html": :test
-      ]
-    ]
-  end
-
   defp deps do
     [
       {:jason, "~> 1.0", optional: true},
-      {:excoveralls, "~> 0.14", only: :test},
-      {:castore, "~> 1.0", only: :test},
       {:stream_data, "~> 1.4", only: :test},
       {:ex_doc, ">= 0.0.0", only: [:dev, :docs]},
       {:inch_ex, "~> 2.0", only: :docs}

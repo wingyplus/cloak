@@ -21,8 +21,6 @@ blocks:
       env_vars:
         - name: MIX_ENV
           value: test
-      secrets:
-        - name: cloak-coveralls
       jobs:
         - name: "Build"
           matrix:
