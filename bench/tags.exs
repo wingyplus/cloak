@@ -119,38 +119,46 @@ Benchee.run(
 
 # Benchee's memory measurement misses the list built by `:binary.bin_to_list/1`
 # in the old decoder, so measure the peak heap size of a fresh process
-# through GC tracing instead.
+# through GC tracing instead. When no GC is triggered, the call fit in the
+# initial heap, so report the size of the result instead.
 defmodule PeakHeap do
   def measure(fun) do
     parent = self()
 
     spawn(fn ->
       :erlang.trace(self(), true, [:garbage_collection, {:tracer, parent}])
-      fun.()
-      send(parent, :done)
+      result = fun.()
+      send(parent, {:done, :erts_debug.size(result)})
     end)
 
-    collect(0)
+    collect(nil)
   end
 
   defp collect(peak) do
     receive do
       {:trace, _, event, info} when event in [:gc_minor_end, :gc_major_end] ->
-        collect(max(peak, info[:heap_size] + info[:old_heap_size] + info[:mbuf_size]))
+        collect(max(peak || 0, info[:heap_size] + info[:old_heap_size] + info[:mbuf_size]))
 
       {:trace, _, _, _} ->
         collect(peak)
 
-      :done ->
-        peak * :erlang.system_info(:wordsize)
+      {:done, result_words} ->
+        if peak, do: {:peak_heap, words(peak)}, else: {:no_gc, words(result_words)}
     end
   end
+
+  defp words(n), do: n * :erlang.system_info(:wordsize)
 end
 
-IO.puts("\n*** Decoder peak heap ***")
+format = fn
+  {:peak_heap, bytes} -> "peak heap #{Float.round(bytes / 1_048_576, 2)} MB"
+  {:no_gc, bytes} -> "no GC triggered, result #{bytes} B"
+end
+
+IO.puts("\n*** Decoder memory ***")
 
 for {name, msg} <- Enum.sort_by(decoder_inputs, fn {_, msg} -> byte_size(msg) end),
     {impl, mod} <- [old: Old.Decoder, new: Cloak.Tags.Decoder] do
-  bytes = PeakHeap.measure(fn -> mod.decode(msg) end)
-  IO.puts("#{String.pad_trailing(name, 16)} #{impl}: #{Float.round(bytes / 1_048_576, 2)} MB")
+  measurement = PeakHeap.measure(fn -> mod.decode(msg) end)
+  IO.puts("#{String.pad_trailing(name, 16)} #{impl}: #{format.(measurement)}")
 end
