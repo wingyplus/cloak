@@ -40,7 +40,8 @@ defmodule Cloak.Mixfile do
       ],
       main: "readme",
       source_url: @source_url,
-      source_ref: "v#{@version}",
+      # The fork has no release tag yet.
+      source_ref: "main",
       formatters: ["html"],
       extra_section: "GUIDES",
       groups_for_extras: [
