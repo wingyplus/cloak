@@ -98,6 +98,7 @@ decoder_inputs = %{
   "1 KB" => payload.(1_024),
   "1 MB" => payload.(1_048_576),
   "10 MB" => payload.(10_485_760),
+  "256 MiB" => payload.(268_435_456),
   "long tag + 1 MB" => Cloak.Tags.Encoder.encode(long_tag) <> :rand.bytes(1_048_576)
 }
 
