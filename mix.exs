@@ -1,7 +1,7 @@
 defmodule Cloak.Mixfile do
   use Mix.Project
 
-  @source_url "https://github.com/danielberkompas/cloak"
+  @source_url "https://github.com/wingyplus/cloak"
   @version "1.1.4"
 
   def project do
@@ -61,7 +61,7 @@ defmodule Cloak.Mixfile do
     [
       description: "Elixir encryption library",
       files: ["lib", "mix.exs", "README.md", "CHANGELOG.md", "LICENSE.md"],
-      maintainers: ["Daniel Berkompas"],
+      maintainers: ["Thanabodee Charoenpiriyakij"],
       licenses: ["MIT"],
       links: %{
         "Changelog" => "https://hexdocs.pm/clock/changelog.html",
