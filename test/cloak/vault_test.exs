@@ -32,11 +32,8 @@ defmodule Cloak.VaultTest do
         RuntimeVault.start_link(
           ciphers: [
             default: {Cloak.Ciphers.AES.GCM, tag: "AES.GCM.V1", key: key}
-          ],
-          json_library: Jason
+          ]
         )
-
-      assert RuntimeVault.json_library() == Jason
 
       assert "plaintext" ==
                "plaintext"
@@ -48,18 +45,24 @@ defmodule Cloak.VaultTest do
 
     test "can be supervised" do
       assert {:ok, pid} = Supervisor.start_link([SupervisedVault], strategy: :one_for_one)
-      assert SupervisedVault.json_library() == Jason
       GenServer.stop(pid)
+
+      key = :crypto.strong_rand_bytes(32)
 
       assert {:ok, pid} =
                Supervisor.start_link(
                  [
-                   {SupervisedVault, json_library: Jason}
+                   {SupervisedVault,
+                    ciphers: [default: {Cloak.Ciphers.AES.GCM, tag: "AES.GCM.V1", key: key}]}
                  ],
                  strategy: :one_for_one
                )
 
-      assert SupervisedVault.json_library() == Jason
+      assert "plaintext" ==
+               "plaintext"
+               |> SupervisedVault.encrypt!()
+               |> SupervisedVault.decrypt!()
+
       GenServer.stop(pid)
     end
 
@@ -202,16 +205,6 @@ defmodule Cloak.VaultTest do
       assert_raise Cloak.DecryptionError, fn ->
         TestVault.decrypt!(tampered)
       end
-    end
-  end
-
-  describe ".json_library/1" do
-    test "returns Jason by default" do
-      assert TestVault.json_library() == Jason
-    end
-
-    test "returns error if vault has not been started" do
-      assert {:error, %Cloak.VaultNotStarted{}} = RuntimeVault.json_library()
     end
   end
 

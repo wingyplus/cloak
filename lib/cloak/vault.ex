@@ -24,15 +24,11 @@ defmodule Cloak.Vault do
   Could be configured with Mix configuration like so:
 
       config :my_app, MyApp.Vault,
-        json_library: Jason,
         ciphers: [
           default: {Cloak.Ciphers.AES.GCM, tag: "AES.GCM.V1", key: <<...>>}
         ]
 
   The configuration options are:
-
-  - `:json_library`: Used to convert data types like lists and maps into
-    binary so that they can be encrypted. (Default: `Jason`)
 
   - :ciphers: a list of `Cloak.Cipher` modules the following format:
 
@@ -154,12 +150,6 @@ defmodule Cloak.Vault do
   """
   @callback decrypt!(ciphertext) :: plaintext | no_return
 
-  @doc """
-  The JSON library the vault uses to convert maps and lists into
-  JSON binaries before encryption.
-  """
-  @callback json_library :: module
-
   defmacro __using__(opts) do
     otp_app = Keyword.fetch!(opts, :otp_app)
 
@@ -270,13 +260,6 @@ defmodule Cloak.Vault do
 
           {:error, error} ->
             raise error
-        end
-      end
-
-      @impl Cloak.Vault
-      def json_library do
-        with {:ok, config} <- Cloak.Vault.read_config(@table_name) do
-          Keyword.get(config, :json_library, Jason)
         end
       end
 

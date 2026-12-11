@@ -1,7 +1,6 @@
 import Config
 
 config :cloak, Cloak.TestVault,
-  json_library: Jason,
   ciphers: [
     default:
       {Cloak.Ciphers.AES.GCM,
