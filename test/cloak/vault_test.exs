@@ -208,6 +208,18 @@ defmodule Cloak.VaultTest do
     end
   end
 
+  describe ".read_config/1" do
+    test "returns error if the table holds no config" do
+      table = :ets.new(Cloak.VaultTest.EmptyConfigTable, [:named_table, :protected])
+
+      assert {:error, %Cloak.VaultNotStarted{}} = Cloak.Vault.read_config(table)
+
+      assert_raise Cloak.VaultNotStarted, fn ->
+        Cloak.Vault.read_config!(table)
+      end
+    end
+  end
+
   defp flip_last_byte(binary) do
     size = byte_size(binary) - 1
     <<last>> = binary_part(binary, size, 1)

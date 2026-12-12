@@ -218,13 +218,9 @@ defmodule Cloak.Vault do
 
       @impl Cloak.Vault
       def encrypt!(plaintext) do
-        case Cloak.Vault.read_config(@table_name) do
-          {:ok, config} ->
-            Cloak.Vault.encrypt!(config, plaintext)
-
-          {:error, error} ->
-            raise error
-        end
+        @table_name
+        |> Cloak.Vault.read_config!()
+        |> Cloak.Vault.encrypt!(plaintext)
       end
 
       @impl Cloak.Vault
@@ -236,13 +232,9 @@ defmodule Cloak.Vault do
 
       @impl Cloak.Vault
       def encrypt!(plaintext, label) do
-        case Cloak.Vault.read_config(@table_name) do
-          {:ok, config} ->
-            Cloak.Vault.encrypt!(config, plaintext, label)
-
-          {:error, error} ->
-            raise error
-        end
+        @table_name
+        |> Cloak.Vault.read_config!()
+        |> Cloak.Vault.encrypt!(plaintext, label)
       end
 
       @impl Cloak.Vault
@@ -254,13 +246,9 @@ defmodule Cloak.Vault do
 
       @impl Cloak.Vault
       def decrypt!(ciphertext) do
-        case Cloak.Vault.read_config(@table_name) do
-          {:ok, config} ->
-            Cloak.Vault.decrypt!(config, ciphertext)
-
-          {:error, error} ->
-            raise error
-        end
+        @table_name
+        |> Cloak.Vault.read_config!()
+        |> Cloak.Vault.decrypt!(ciphertext)
       end
 
       defoverridable(Module.definitions_in(__MODULE__))
@@ -278,11 +266,21 @@ defmodule Cloak.Vault do
 
   @doc false
   def read_config(table_name) do
-    [{:config, config} | _] = :ets.lookup(table_name, :config)
-    {:ok, config}
+    case :ets.lookup(table_name, :config) do
+      [{:config, config} | _] -> {:ok, config}
+      [] -> {:error, Cloak.VaultNotStarted.exception(table_name)}
+    end
   rescue
     ArgumentError ->
       {:error, Cloak.VaultNotStarted.exception(table_name)}
+  end
+
+  @doc false
+  def read_config!(table_name) do
+    case read_config(table_name) do
+      {:ok, config} -> config
+      {:error, error} -> raise error
+    end
   end
 
   @doc false
