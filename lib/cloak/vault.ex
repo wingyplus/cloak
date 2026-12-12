@@ -261,8 +261,44 @@ defmodule Cloak.Vault do
       :ets.new(table_name, [:named_table, :protected])
     end
 
-    :ets.insert(table_name, {:config, config})
+    :ets.insert(table_name, {:config, put_cipher_index(config)})
   end
+
+  # Key under which `save_config/2` stores the tag index built by
+  # `build_cipher_index/1`. It is internal and not part of the public config.
+  @cipher_index :__cloak_cipher_index__
+
+  # Ciphers whose `can_decrypt?/2` is known to accept only ciphertexts whose
+  # `Cloak.Tags` header holds `opts[:tag]`. Only these can be indexed.
+  @tagged_ciphers [Cloak.Ciphers.AES.GCM]
+
+  defp put_cipher_index(config) when is_list(config) do
+    case build_cipher_index(config[:ciphers]) do
+      nil -> Keyword.delete(config, @cipher_index)
+      index -> Keyword.put(config, @cipher_index, index)
+    end
+  end
+
+  defp put_cipher_index(config), do: config
+
+  # Maps each tag to the first cipher that carries it, so decrypting can jump
+  # straight to that cipher instead of asking every cipher. Returns `nil` when
+  # any cipher may not follow the tag convention, in which case decrypting
+  # falls back to asking each cipher in turn with `can_decrypt?/2`.
+  defp build_cipher_index(ciphers) when is_list(ciphers) and ciphers != [] do
+    Enum.reduce_while(ciphers, %{}, fn
+      {_label, {module, opts}} = cipher, index when module in @tagged_ciphers ->
+        case Keyword.get(opts, :tag) do
+          tag when is_binary(tag) -> {:cont, Map.put_new(index, tag, cipher)}
+          _other -> {:halt, nil}
+        end
+
+      _other, _index ->
+        {:halt, nil}
+    end)
+  end
+
+  defp build_cipher_index(_ciphers), do: nil
 
   @doc false
   def read_config(table_name) do
@@ -352,7 +388,23 @@ defmodule Cloak.Vault do
   end
 
   defp find_module_to_decrypt(config, ciphertext) do
-    Enum.find(config[:ciphers], fn {_label, {module, opts}} ->
+    case config[@cipher_index] do
+      nil ->
+        find_cipher(config[:ciphers], ciphertext)
+
+      index ->
+        # Every indexed cipher only accepts its own tag, so the tag alone picks
+        # the cipher. The cipher's own decrypt/2 rejects a ciphertext that is
+        # too short, so there is no need to ask can_decrypt?/2 first.
+        case Cloak.Tags.Decoder.decode(ciphertext) do
+          %{tag: tag} -> Map.get(index, tag)
+          :error -> nil
+        end
+    end
+  end
+
+  defp find_cipher(ciphers, ciphertext) do
+    Enum.find(ciphers, fn {_label, {module, opts}} ->
       module.can_decrypt?(ciphertext, opts)
     end)
   end

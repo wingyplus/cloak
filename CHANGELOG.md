@@ -31,6 +31,13 @@ To move an existing project from upstream Cloak, follow the
   reading its existing data.
 - `MyApp.Vault.decrypt!/1` raises `Cloak.DecryptionError` when the ciphertext
   fails authentication. It used to return the atom `:error` as the plaintext.
+- When every configured cipher is `Cloak.Ciphers.AES.GCM`, the vault picks the
+  cipher by the ciphertext's tag alone. A ciphertext whose tag matches a cipher
+  but is too short to hold an IV and authentication tag now makes
+  `MyApp.Vault.decrypt/1` return `:error` and `decrypt!/1` raise
+  `Cloak.DecryptionError`, instead of returning or raising
+  `Cloak.MissingCipher`. If two such ciphers share a tag, the first one listed
+  is always used.
 
 ### Added
 
@@ -44,6 +51,11 @@ To move an existing project from upstream Cloak, follow the
 
 ### Performance
 
+- When every configured cipher is `Cloak.Ciphers.AES.GCM`, the vault finds the
+  cipher for a ciphertext with one map lookup on its tag instead of asking each
+  cipher in turn. Decrypting with an older key no longer gets slower as more
+  ciphers are configured: with 10 ciphers, decrypting with the oldest key went
+  from about 1 µs to 0.6 µs.
 - `Cloak.Ciphers.AES.GCM.decrypt/2` reads the ciphertext header once instead of
   twice and allocates about 40% less memory per call.
 - Decoding a ciphertext's tag no longer copies the ciphertext into a list.

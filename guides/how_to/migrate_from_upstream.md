@@ -88,6 +88,12 @@ Input shorter than two bytes is also treated as invalid ciphertext instead of
 raising `MatchError`: `can_decrypt?/2` returns `false`, and `decrypt/2`
 returns `:error`.
 
+If every cipher in your vault is `Cloak.Ciphers.AES.GCM`, the vault picks the
+cipher by the ciphertext's tag alone. A value whose tag matches one of your
+ciphers but is too short to be real ciphertext is therefore reported like
+tampered data: `MyApp.Vault.decrypt/1` returns `:error` and `decrypt!/1`
+raises `Cloak.DecryptionError`, rather than reporting `Cloak.MissingCipher`.
+
 ## 6. Set `:iv_length` on AES.GCM ciphers that rely on the default
 
 When `:iv_length` is not set, `Cloak.Ciphers.AES.GCM` uses a 12-byte IV in
