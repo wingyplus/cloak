@@ -25,6 +25,10 @@ To move an existing project from upstream Cloak, follow the
   when the ciphertext fails authentication, for example because it was
   tampered with or encrypted with another key under the same tag. They used to
   return `{:ok, :error}`.
+- `Cloak.Ciphers.AES.GCM` uses a 12-byte IV when `:iv_length` is not set. It
+  used to use 16 bytes. The IV length is not stored in the ciphertext, so a
+  cipher that relied on the old default must set `iv_length: 16` to keep
+  reading its existing data.
 - `MyApp.Vault.decrypt!/1` raises `Cloak.DecryptionError` when the ciphertext
   fails authentication. It used to return the atom `:error` as the plaintext.
 

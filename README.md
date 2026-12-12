@@ -54,8 +54,6 @@ config :my_app, MyApp.Vault,
     # In AES.GCM, it is important to specify 12-byte IV length for
     # interoperability with other encryption software. See this GitHub issue
     # for more details: https://github.com/danielberkompas/cloak/issues/93
-    #
-    # In Cloak 2.0, this will be the default iv length for AES.GCM.
     aes_gcm: {Cloak.Ciphers.AES.GCM, tag: "AES.GCM.V1", key: <<...>>, iv_length: 12}
   ]
 ```

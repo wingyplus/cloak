@@ -38,6 +38,18 @@ defmodule Cloak.Ciphers.AES.GCMTest do
       assert String.length(ciphertext) > 0
     end
 
+    test "uses a 12-byte IV when :iv_length is not set" do
+      opts = Keyword.delete(@opts, :iv_length)
+
+      assert {:ok, <<_type::binary-1, _length::binary-1, "AES.GCM.V1", rest::binary>>} =
+               Cipher.encrypt("plaintext", opts)
+
+      assert byte_size(rest) == 12 + 16 + byte_size("plaintext")
+
+      assert {:ok, "plaintext"} =
+               Cipher.decrypt(Cipher.encrypt("plaintext", opts) |> elem(1), opts)
+    end
+
     test "does not produce the same ciphertext twice" do
       assert Cipher.encrypt("hello world", @opts) != Cipher.encrypt("hello world", @opts)
     end
