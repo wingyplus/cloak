@@ -1,7 +1,7 @@
 defmodule Cloak.Ciphers.AES.GCM do
   @moduledoc """
   A `Cloak.Cipher` which encrypts values with the AES cipher in GCM (block) mode.
-  Internally relies on Erlang's `:crypto.block_encrypt/4`.
+  Internally relies on Erlang's `:crypto.crypto_one_time_aead/6,7`.
   """
 
   @behaviour Cloak.Cipher
@@ -11,7 +11,7 @@ defmodule Cloak.Ciphers.AES.GCM do
 
   @aad "AES256GCM"
   @default_iv_length 16
-  @cipher Crypto.map_cipher(:aes_256_gcm)
+  @cipher :aes_256_gcm
 
   @doc """
   Callback implementation for `Cloak.Cipher`. Encrypts a value using
