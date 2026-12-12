@@ -44,6 +44,8 @@ To move an existing project from upstream Cloak, follow the
 
 ### Performance
 
+- `Cloak.Ciphers.AES.GCM.decrypt/2` reads the ciphertext header once instead of
+  twice and allocates about 40% less memory per call.
 - Decoding a ciphertext's tag no longer copies the ciphertext into a list.
   Decoding takes about the same time and memory for any size of ciphertext;
   before, a 256 MiB ciphertext took about 2 seconds and 4 GB of memory.
