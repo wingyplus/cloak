@@ -1,11 +1,11 @@
-# Decrypts ciphertexts of 256 MiB and more with Cloak.Ciphers.AES.GCM and
+# Decrypts ciphertexts of 200 MiB and more with Cloak.Ciphers.AES.GCM and
 # upstream Cloak's (bench/support/upstream.exs), timing a few calls each and
 # measuring how much memory one call allocates (with :tprof).
 #
 # Run with: elixir bench/large_decrypt.exs [MIB ...]
 #
-#     elixir bench/large_decrypt.exs              # 256, 512 and 1024 MiB
-#     elixir bench/large_decrypt.exs 200 400
+#     elixir bench/large_decrypt.exs              # 200, 256, 512 and 1024 MiB
+#     elixir bench/large_decrypt.exs 300 400
 #
 # Upstream turns the whole ciphertext into a list, 16 bytes of heap per byte,
 # twice per decrypt: about 8 GiB for 256 MiB. It only runs for sizes up to
@@ -24,7 +24,7 @@ alias Cloak.Ciphers.AES.GCM
 
 sizes_mib =
   case System.argv() do
-    [] -> [256, 512, 1024]
+    [] -> [200, 256, 512, 1024]
     args -> Enum.map(args, &String.to_integer/1)
   end
 
