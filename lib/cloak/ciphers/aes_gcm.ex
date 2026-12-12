@@ -11,7 +11,6 @@ defmodule Cloak.Ciphers.AES.GCM do
   @behaviour Cloak.Cipher
 
   alias Cloak.Tags.{Encoder, Decoder}
-  alias Cloak.Crypto
 
   @aad "AES256GCM"
   @default_iv_length 12
@@ -47,8 +46,10 @@ defmodule Cloak.Ciphers.AES.GCM do
     key = Keyword.fetch!(opts, :key)
     tag = Keyword.fetch!(opts, :tag)
     iv_length = Keyword.get(opts, :iv_length, @default_iv_length)
-    iv = Crypto.strong_rand_bytes(iv_length)
-    {ciphertext, ciphertag} = Crypto.encrypt_one_time_aead(@cipher, key, iv, @aad, plaintext)
+    iv = :crypto.strong_rand_bytes(iv_length)
+
+    {ciphertext, ciphertag} =
+      :crypto.crypto_one_time_aead(@cipher, key, iv, plaintext, @aad, true)
 
     {:ok, Encoder.encode(tag) <> iv <> ciphertag <> ciphertext}
   end
@@ -59,21 +60,32 @@ defmodule Cloak.Ciphers.AES.GCM do
   """
   @impl true
   def decrypt(ciphertext, opts) do
-    if can_decrypt?(ciphertext, opts) do
-      key = Keyword.fetch!(opts, :key)
-      iv_length = Keyword.get(opts, :iv_length, @default_iv_length)
+    tag = Keyword.fetch!(opts, :tag)
+    iv_length = Keyword.get(opts, :iv_length, @default_iv_length)
 
-      %{remainder: remainder} = Decoder.decode(ciphertext)
+    # Decode the header once. The tag is checked before the remainder is split,
+    # so a ciphertext for another cipher is rejected without building the IV,
+    # ciphertag and body sub-binaries.
+    case Decoder.decode(ciphertext) do
+      %{tag: ^tag, remainder: remainder} ->
+        case remainder do
+          <<iv::binary-size(^iv_length), ciphertag::binary-16, ciphertext::binary>> ->
+            key = Keyword.fetch!(opts, :key)
+            decrypt_aead(key, iv, ciphertext, ciphertag)
 
-      {iv, <<ciphertag::binary-16, ciphertext::binary>>} =
-        :erlang.split_binary(remainder, iv_length)
+          _too_short ->
+            :error
+        end
 
-      case Crypto.decrypt_one_time_aead(@cipher, key, iv, @aad, ciphertext, ciphertag) do
-        plaintext when is_binary(plaintext) -> {:ok, plaintext}
-        :error -> :error
-      end
-    else
-      :error
+      _other ->
+        :error
+    end
+  end
+
+  defp decrypt_aead(key, iv, ciphertext, ciphertag) do
+    case :crypto.crypto_one_time_aead(@cipher, key, iv, ciphertext, @aad, ciphertag, false) do
+      plaintext when is_binary(plaintext) -> {:ok, plaintext}
+      :error -> :error
     end
   end
 

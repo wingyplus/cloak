@@ -220,6 +220,87 @@ defmodule Cloak.VaultTest do
     end
   end
 
+  describe "finding the cipher to decrypt with" do
+    # A cipher outside Cloak that claims every ciphertext, so it doesn't follow
+    # the tag convention the index relies on.
+    defmodule ClaimAllCipher do
+      @behaviour Cloak.Cipher
+      @impl true
+      def encrypt(plaintext, _opts), do: {:ok, plaintext}
+      @impl true
+      def decrypt(ciphertext, _opts), do: {:ok, "claimed:" <> ciphertext}
+      @impl true
+      def can_decrypt?(_ciphertext, _opts), do: true
+    end
+
+    defp gcm(tag, opts \\ []) do
+      {Cloak.Ciphers.AES.GCM, Keyword.merge([tag: tag, key: :crypto.strong_rand_bytes(32)], opts)}
+    end
+
+    # Saves the config the way a vault does and reads it back, so decrypt
+    # goes through whatever lookup `save_config/2` prepared.
+    defp saved(ciphers) do
+      table = :"#{__MODULE__}.#{System.unique_integer([:positive])}"
+      Cloak.Vault.save_config(table, vault: __MODULE__, ciphers: ciphers)
+      Cloak.Vault.read_config!(table)
+    end
+
+    test "decrypts with an older key further down the list" do
+      ciphers = for i <- 5..1//-1, do: {:"v#{i}", gcm("AES.GCM.V#{i}")}
+      {:ok, ciphertext} = Cloak.Vault.encrypt([ciphers: ciphers], "old", :v1)
+
+      assert {:ok, "old"} = Cloak.Vault.decrypt(saved(ciphers), ciphertext)
+    end
+
+    test "uses the first cipher with a matching tag" do
+      first = gcm("AES.GCM.V1")
+      {:ok, ciphertext} = Cloak.Vault.encrypt([ciphers: [a: first]], "plaintext", :a)
+      config = saved(a: first, b: gcm("AES.GCM.V1"))
+
+      assert {:ok, "plaintext"} = Cloak.Vault.decrypt(config, ciphertext)
+    end
+
+    test "returns :error when the tag matches but the ciphertext is too short" do
+      config = saved(a: gcm("AES.GCM.V1"))
+      ciphertext = Cloak.Tags.Encoder.encode("AES.GCM.V1") <> "short"
+
+      assert :error = Cloak.Vault.decrypt(config, ciphertext)
+
+      assert_raise Cloak.DecryptionError, fn ->
+        Cloak.Vault.decrypt!(config, ciphertext)
+      end
+    end
+
+    test "returns MissingCipher for an unknown tag or an undecodable header" do
+      {:ok, ciphertext} = Cloak.Vault.encrypt([ciphers: [x: gcm("OTHER")]], "plaintext", :x)
+      config = saved(a: gcm("AES.GCM.V1"))
+
+      assert {:error, %Cloak.MissingCipher{}} = Cloak.Vault.decrypt(config, ciphertext)
+      assert {:error, %Cloak.MissingCipher{}} = Cloak.Vault.decrypt(config, <<>>)
+      assert {:error, %Cloak.MissingCipher{}} = Cloak.Vault.decrypt(config, <<1, 200>>)
+    end
+
+    test "asks every cipher in order when one doesn't follow the tag convention" do
+      gcm_cipher = gcm("AES.GCM.V1")
+      {:ok, ciphertext} = Cloak.Vault.encrypt([ciphers: [g: gcm_cipher]], "plaintext", :g)
+
+      # The custom cipher comes first and claims everything, exactly as it
+      # did before the index existed.
+      config = saved(custom: {ClaimAllCipher, []}, g: gcm_cipher)
+      assert {:ok, "claimed:" <> ^ciphertext} = Cloak.Vault.decrypt(config, ciphertext)
+
+      config = saved(g: gcm_cipher, custom: {ClaimAllCipher, []})
+      assert {:ok, "plaintext"} = Cloak.Vault.decrypt(config, ciphertext)
+    end
+
+    test "decrypts with a config that was never saved" do
+      ciphers = [a: gcm("AES.GCM.V1"), b: gcm("AES.GCM.V2")]
+      {:ok, ciphertext} = Cloak.Vault.encrypt([ciphers: ciphers], "plaintext", :b)
+
+      assert {:ok, "plaintext"} = Cloak.Vault.decrypt([ciphers: ciphers], ciphertext)
+    end
+  end
+
   defp flip_last_byte(binary) do
     size = byte_size(binary) - 1
     <<last>> = binary_part(binary, size, 1)
