@@ -1,7 +1,7 @@
 defmodule Cloak.Mixfile do
   use Mix.Project
 
-  @source_url "https://github.com/danielberkompas/cloak"
+  @source_url "https://github.com/wingyplus/cloak"
   @version "1.1.4"
 
   def project do
@@ -31,7 +31,7 @@ defmodule Cloak.Mixfile do
     [
       extras: [
         "CHANGELOG.md": [],
-        "LICENSE.md": [title: "License"],
+        LICENSE: [title: "License"],
         "README.md": [title: "Overview"],
         "guides/how_to/install.md": [title: "Install Cloak"],
         "guides/how_to/generate_keys.md": [title: "Generate Encryption Keys"],
@@ -40,7 +40,8 @@ defmodule Cloak.Mixfile do
       ],
       main: "readme",
       source_url: @source_url,
-      source_ref: "v#{@version}",
+      # The fork has no release tag yet.
+      source_ref: "main",
       formatters: ["html"],
       extra_section: "GUIDES",
       groups_for_extras: [
@@ -60,8 +61,8 @@ defmodule Cloak.Mixfile do
   defp package do
     [
       description: "Elixir encryption library",
-      files: ["lib", "mix.exs", "README.md", "CHANGELOG.md", "LICENSE.md"],
-      maintainers: ["Daniel Berkompas"],
+      files: ["lib", "mix.exs", "README.md", "CHANGELOG.md", "LICENSE"],
+      maintainers: ["Thanabodee Charoenpiriyakij"],
       licenses: ["MIT"],
       links: %{
         "Changelog" => "https://hexdocs.pm/clock/changelog.html",

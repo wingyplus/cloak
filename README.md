@@ -102,4 +102,4 @@ You can use Cloak to transparently encrypt Ecto fields, using
 Copyright (c) 2015 Daniel Berkompas
 
 This work is free. You can redistribute it and/or modify it under the
-terms of the MIT License. See the [LICENSE.md](./LICENSE.md) file for more details.
+terms of the MIT License. See the [LICENSE](./LICENSE) file for more details.
