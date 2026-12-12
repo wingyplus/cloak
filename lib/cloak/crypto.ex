@@ -5,9 +5,7 @@ defmodule Cloak.Crypto do
   @doc """
   Alias for `:crypto.strong_rand_bytes/1`.
   """
-  def strong_rand_bytes(num) do
-    :crypto.strong_rand_bytes(num)
-  end
+  defdelegate strong_rand_bytes(num), to: :crypto
 
   @doc """
   Alias for `:crypto.crypto_one_time_aead/6` with `EncFlag` set to `true`.
