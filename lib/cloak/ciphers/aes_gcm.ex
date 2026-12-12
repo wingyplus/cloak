@@ -2,6 +2,10 @@ defmodule Cloak.Ciphers.AES.GCM do
   @moduledoc """
   A `Cloak.Cipher` which encrypts values with the AES cipher in GCM (block) mode.
   Internally relies on Erlang's `:crypto.crypto_one_time_aead/6,7`.
+
+  The IV is 12 bytes unless you set the `:iv_length` option. The length is
+  not stored in the ciphertext, so decrypting needs the same `:iv_length` that
+  encrypting used.
   """
 
   @behaviour Cloak.Cipher
@@ -10,7 +14,7 @@ defmodule Cloak.Ciphers.AES.GCM do
   alias Cloak.Crypto
 
   @aad "AES256GCM"
-  @default_iv_length 16
+  @default_iv_length 12
   @cipher :aes_256_gcm
 
   @doc """

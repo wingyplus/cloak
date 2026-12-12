@@ -44,8 +44,6 @@ its raw binary form.
           # interoperability with other encryption software. See this GitHub
           # issue for more details:
           # https://github.com/danielberkompas/cloak/issues/93
-          # 
-          # In Cloak 2.0, this will be the default iv length for AES.GCM.
           iv_length: 12
         }
       ]

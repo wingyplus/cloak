@@ -2,8 +2,9 @@
 
 This fork of [Cloak](https://github.com/danielberkompas/cloak) starts from
 upstream Cloak 1.1.4. Ciphertext written by `Cloak.Ciphers.AES.GCM` has the
-same format in both: upstream can read what this fork writes and the other
-way around, so you can switch without re-encrypting AES.GCM data.
+same format in both: with the same `:iv_length`, upstream can read what this
+fork writes and the other way around, so you can switch without re-encrypting
+AES.GCM data. The default `:iv_length` differs; see step 6.
 
 The fork removes ciphers and settings, and changes how decryption failures
 are reported. Read through the changes below before you switch.
@@ -15,6 +16,7 @@ are reported. Read through the changes below before you switch.
 | `Cloak.Ciphers.Deprecated.AES.GCM` and `Cloak.Ciphers.Deprecated.AES.CTR` removed | Re-encrypt data from Cloak 0.6.x and earlier **before** switching |
 | `:json_library` setting and `json_library/0` removed                              | Remove the setting from your vault configuration                  |
 | AES.GCM reports tampered ciphertext as an error                                   | Check how you handle decryption errors                            |
+| AES.GCM defaults to a 12-byte IV instead of 16                                    | Set `iv_length: 16` on ciphers that do not set `:iv_length`       |
 
 ## 1. Upgrade Elixir
 
@@ -85,3 +87,20 @@ calling `decrypt!/1` can handle `Cloak.DecryptionError`.
 Input shorter than two bytes is also treated as invalid ciphertext instead of
 raising `MatchError`: `can_decrypt?/2` returns `false`, and `decrypt/2`
 returns `:error`.
+
+## 6. Set `:iv_length` on AES.GCM ciphers that rely on the default
+
+When `:iv_length` is not set, `Cloak.Ciphers.AES.GCM` uses a 12-byte IV in
+the fork, like most other AES-GCM software. Upstream uses 16 bytes. The IV
+length is not stored in the ciphertext, so the fork cannot read data that
+upstream wrote with the default: decrypting it returns `:error`.
+
+If a cipher in your vault has no `:iv_length`, set `iv_length: 16` on it
+before you switch:
+
+    config :my_app, MyApp.Vault,
+      ciphers: [
+        default: {Cloak.Ciphers.AES.GCM, tag: "AES.GCM.V1", key: <<...>>, iv_length: 16}
+      ]
+
+Ciphers that already set `iv_length: 12` need no change.
