@@ -50,3 +50,6 @@ To move an existing project from upstream Cloak, follow the
 
 - The optional `jason` dependency.
 - The guides for upgrading from Cloak 0.6.x through 0.9.x.
+- The internal fallback to `:crypto.block_encrypt/4` and
+  `:crypto.block_decrypt/4` for OTP releases before 22, which Elixir 1.20
+  cannot run on.
