@@ -31,7 +31,7 @@ defmodule Cloak.Mixfile do
     [
       extras: [
         "CHANGELOG.md": [],
-        "LICENSE.md": [title: "License"],
+        "LICENSE": [title: "License"],
         "README.md": [title: "Overview"],
         "guides/how_to/install.md": [title: "Install Cloak"],
         "guides/how_to/generate_keys.md": [title: "Generate Encryption Keys"],
@@ -61,7 +61,7 @@ defmodule Cloak.Mixfile do
   defp package do
     [
       description: "Elixir encryption library",
-      files: ["lib", "mix.exs", "README.md", "CHANGELOG.md", "LICENSE.md"],
+      files: ["lib", "mix.exs", "README.md", "CHANGELOG.md", "LICENSE"],
       maintainers: ["Thanabodee Charoenpiriyakij"],
       licenses: ["MIT"],
       links: %{
