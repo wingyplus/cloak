@@ -1,6 +1,6 @@
 [
   inputs: [
-    "{lib,config,test}/**/*.{ex,exs}",
+    "{lib,config,test,bench}/**/*.{ex,exs}",
     "mix.exs"
   ]
 ]
