@@ -209,14 +209,39 @@ defmodule Cloak.VaultTest do
   end
 
   describe ".read_config/1" do
-    test "returns error if the table holds no config" do
-      table = :ets.new(Cloak.VaultTest.EmptyConfigTable, [:named_table, :protected])
+    test "returns error if no config was saved" do
+      name = Cloak.VaultTest.NeverSaved
 
-      assert {:error, %Cloak.VaultNotStarted{}} = Cloak.Vault.read_config(table)
+      assert {:error, %Cloak.VaultNotStarted{}} = Cloak.Vault.read_config(name)
 
       assert_raise Cloak.VaultNotStarted, fn ->
-        Cloak.Vault.read_config!(table)
+        Cloak.Vault.read_config!(name)
       end
+    end
+
+    test "returns error after the config is deleted" do
+      name = Cloak.VaultTest.Deleted
+      Cloak.Vault.save_config(name, ciphers: [])
+      assert {:ok, _config} = Cloak.Vault.read_config(name)
+
+      Cloak.Vault.delete_config(name)
+
+      assert {:error, %Cloak.VaultNotStarted{}} = Cloak.Vault.read_config(name)
+    end
+  end
+
+  describe "stopping a vault" do
+    test "makes later calls return VaultNotStarted" do
+      key = :crypto.strong_rand_bytes(32)
+
+      {:ok, pid} =
+        RuntimeVault.start_link(ciphers: [default: {Cloak.Ciphers.AES.GCM, tag: "V1", key: key}])
+
+      assert {:ok, _ciphertext} = RuntimeVault.encrypt("plaintext")
+
+      GenServer.stop(pid)
+
+      assert {:error, %Cloak.VaultNotStarted{}} = RuntimeVault.encrypt("plaintext")
     end
   end
 
@@ -240,9 +265,11 @@ defmodule Cloak.VaultTest do
     # Saves the config the way a vault does and reads it back, so decrypt
     # goes through whatever lookup `save_config/2` prepared.
     defp saved(ciphers) do
-      table = :"#{__MODULE__}.#{System.unique_integer([:positive])}"
-      Cloak.Vault.save_config(table, vault: __MODULE__, ciphers: ciphers)
-      Cloak.Vault.read_config!(table)
+      name = :"#{__MODULE__}.#{System.unique_integer([:positive])}"
+      Cloak.Vault.save_config(name, vault: __MODULE__, ciphers: ciphers)
+      config = Cloak.Vault.read_config!(name)
+      Cloak.Vault.delete_config(name)
+      config
     end
 
     test "decrypts with an older key further down the list" do
