@@ -63,10 +63,22 @@ To move an existing project from upstream Cloak, follow the
   before, a 256 MiB ciphertext took about 2 seconds and 4 GB of memory.
 - Encoding tags of 128 bytes or more is about 15% faster. The encoded bytes
   are unchanged.
+- Vaults keep their configuration in `:persistent_term` instead of an ETS
+  table, so each call reads it without copying it, keys included, onto the
+  caller's heap. Reading the configuration of a vault with 3 ciphers went from
+  about 220 ns and 1.6 KB to 20 ns and 48 bytes, and from about 2.7 µs to
+  40 ns with one process per scheduler reading at once. Reading and then
+  decrypting a 256-byte value with 10 ciphers went from about 1.2 µs to
+  0.6 µs.
 
 ### Removed
 
 - The optional `jason` dependency.
+- The `MyApp.Vault.Config` ETS table. The configuration of a vault is no
+  longer in ETS. A vault erases its configuration in `terminate/2`; if the
+  vault is killed without running it, calls keep using the last configuration
+  instead of returning `Cloak.VaultNotStarted` until the vault starts again.
+  Starting or stopping a vault makes the runtime scan every process once.
 - The guides for upgrading from Cloak 0.6.x through 0.9.x.
 - The internal fallback to `:crypto.block_encrypt/4` and
   `:crypto.block_decrypt/4` for OTP releases before 22, which Elixir 1.20

@@ -17,12 +17,12 @@ defmodule Cloak.VaultNotStarted do
   defexception [:message, :vault]
 
   @doc false
-  def exception(table_name) do
-    vault = infer_vault_name(table_name)
+  def exception(name) do
+    vault = infer_vault_name(name)
 
     %__MODULE__{
       message: """
-      #{vault}.Config ETS table was not found! 
+      The configuration of #{vault} was not found!
 
       This indicates that your vault process is not running. Ensure that it is 
       running before calling this function.
@@ -40,8 +40,8 @@ defmodule Cloak.VaultNotStarted do
     }
   end
 
-  defp infer_vault_name(table_name) do
-    table_name
+  defp infer_vault_name(name) do
+    name
     |> to_string()
     |> String.replace(".Config", "")
     |> String.replace("Elixir.", "")

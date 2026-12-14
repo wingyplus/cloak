@@ -107,10 +107,19 @@ defmodule Cloak.Vault do
 
   ### Performance Notes
 
-  Vaults are not bottlenecks. They simply store configuration in an ETS table
-  named after the Vault, e.g. `MyApp.Vault.Config`. All encryption and
-  decryption is performed in your local process, reading configuration from
-  the vault's ETS table.
+  Vaults are not bottlenecks. They simply store configuration in
+  `:persistent_term`, under a key named after the Vault. All encryption and
+  decryption is performed in your local process, reading the configuration
+  without copying it.
+
+  Starting or stopping a vault, or a hot code upgrade, updates that persistent
+  term, which makes the runtime scan every process. Vaults are meant to start
+  once and keep running, so this cost is paid rarely.
+
+  The configuration is erased when the vault stops through `terminate/2`. If
+  the vault is killed without running `terminate/2`, for example with
+  `Process.exit(pid, :kill)`, the last configuration stays readable until the
+  vault starts again.
   """
 
   @type plaintext :: binary
@@ -196,6 +205,13 @@ defmodule Cloak.Vault do
         {:reply, :ok, config}
       end
 
+      # Erase the configuration so calls made after the vault stops get
+      # Cloak.VaultNotStarted instead of using stale configuration.
+      @impl GenServer
+      def terminate(_reason, _config) do
+        Cloak.Vault.delete_config(@table_name)
+      end
+
       # If a hot upgrade occurs, rerun the `init` callback to
       # refresh the configuration in case it changed
       @impl GenServer
@@ -256,13 +272,17 @@ defmodule Cloak.Vault do
   end
 
   @doc false
-  def save_config(table_name, config) do
-    if :ets.info(table_name) == :undefined do
-      :ets.new(table_name, [:named_table, :protected])
-    end
-
-    :ets.insert(table_name, {:config, put_cipher_index(config)})
+  def save_config(name, config) do
+    :persistent_term.put(config_key(name), put_cipher_index(config))
   end
+
+  @doc false
+  def delete_config(name) do
+    :persistent_term.erase(config_key(name))
+    :ok
+  end
+
+  defp config_key(name), do: {__MODULE__, name}
 
   # Key under which `save_config/2` stores the tag index built by
   # `build_cipher_index/1`. It is internal and not part of the public config.
@@ -301,19 +321,16 @@ defmodule Cloak.Vault do
   defp build_cipher_index(_ciphers), do: nil
 
   @doc false
-  def read_config(table_name) do
-    case :ets.lookup(table_name, :config) do
-      [{:config, config} | _] -> {:ok, config}
-      [] -> {:error, Cloak.VaultNotStarted.exception(table_name)}
+  def read_config(name) do
+    case :persistent_term.get(config_key(name), nil) do
+      nil -> {:error, Cloak.VaultNotStarted.exception(name)}
+      config -> {:ok, config}
     end
-  rescue
-    ArgumentError ->
-      {:error, Cloak.VaultNotStarted.exception(table_name)}
   end
 
   @doc false
-  def read_config!(table_name) do
-    case read_config(table_name) do
+  def read_config!(name) do
+    case read_config(name) do
       {:ok, config} -> config
       {:error, error} -> raise error
     end
